@@ -2,12 +2,39 @@ import { api } from '../api/workspace.js';
 import { table } from '../components/common/table.js';
 import { empty, exportButton, heading } from '../components/common/heading.js';
 import { status } from '../components/common/status.js';
-import { auditActions } from '../constants/enums.js';
+import { auditActions, loanStatuses, planRowStatuses } from '../constants/enums.js';
 import { bindForm, notice } from '../hooks/forms.js';
 import { escapeHtml as e, shortId, timeText } from '../utils/format.js';
 
+async function deviceBoard() {
+  const [plans, loans] = await Promise.all([api.plans(), api.loans()]);
+  const active = plans.find(plan => plan.active);
+  if (!active) return '';
+  const loanByRoom = new Map(loans.map(loan => [loan.room, loan]));
+  const rows = active.rows.map(row => ({
+    room: row.room,
+    drop_rh: row.drop_rh,
+    expected_with_machine: row.expected_with_machine,
+    arrangement: planRowStatuses[row.status] || row.status,
+    machine_code: row.machine_code || '—',
+    loan: loanByRoom.has(row.room) ? (loanStatuses[loanByRoom.get(row.room).status] || loanByRoom.get(row.room).status) : '未申请',
+  }));
+  return `<h3>各房预计降幅与领机安排</h3>
+    <p class="muted">阈值 ${e(active.threshold)}% · 空闲机 ${e(active.free_machine_count)} 台 · 计划生成于 ${e(timeText(active.created_at))}</p>
+    ${table([
+      { key: 'room', label: '库房' },
+      { key: 'drop_rh', label: '估计降幅（百分点）' },
+      { key: 'expected_with_machine', label: '开机后预计湿度（%）' },
+      { key: 'arrangement', label: '派机安排' },
+      { key: 'machine_code', label: '安排机器' },
+      { key: 'loan', label: '领机状态' },
+    ], rows, (row, column, value) => e(value))}
+    <p><a href="#devices">前往除湿机派机处理申请与报修</a></p>`;
+}
+
 export async function handoffPage(profile, account, id) {
   const [runs, reviews, audit] = await Promise.all([api.runs(), api.reviews(), api.audit()]);
+  const device = await deviceBoard();
   const completed = runs.filter(run => run.status === 'succeeded');
   const selected = completed.find(run => run.id === id) || completed[0];
   const run = selected && await api.run(selected.id);
@@ -35,6 +62,7 @@ export async function handoffPage(profile, account, id) {
         <p class="muted">${review.samples.length} 条交接样本 · ${e(timeText(review.created_at))}</p></div>` :
         form || '<p>此计算单等待复核员签审。</p>'}` :
         empty('还没有可签审的计算单', '后台完成计算后，复核员可选中样本并记录签审结果。')}
+      ${device}
       <h3>审计流水</h3>
       ${audit.length ? table([
         {key:'action',label:'动作'}, {key:'actor',label:'操作者'}, {key:'subject',label:'对象'}, {key:'created_at',label:'时间'},

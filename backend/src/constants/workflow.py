@@ -17,3 +17,14 @@ class Stage(str, Enum):
 class Decision(str, Enum):
     APPROVE = "approve"
     HOLD = "hold"
+
+
+class MachineStatus(str, Enum):
+    IDLE = "idle"
+    BROKEN = "broken"
+
+
+class LoanStatus(str, Enum):
+    PENDING = "pending"
+    BORROWED = "borrowed"
+    REJECTED = "rejected"

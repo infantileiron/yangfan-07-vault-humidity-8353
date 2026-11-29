@@ -15,6 +15,7 @@
     "runs": "班前湿度预测",
     "results": "下一班巡查顺序",
     "handoff": "库房巡查签交",
+    "devices": "除湿机派机",
     "input": "导入交班读数",
     "action": "预测下一班湿度"
   },
@@ -35,7 +36,8 @@
     {"key": "shift_at", "label": "交班端点", "type": "text"},
     {"key": "inside_rh", "label": "库内相对湿度（%）", "type": "number", "min": 0, "max": 100},
     {"key": "outside_rh", "label": "库外相对湿度（%）", "type": "number", "min": 0, "max": 100},
-    {"key": "door_minutes", "label": "班内累计开门（分钟）", "type": "number", "min": 0, "max": 480}
+    {"key": "door_minutes", "label": "班内累计开门（分钟）", "type": "number", "min": 0, "max": 480},
+    {"key": "dehumidifier_on", "label": "本班移动除湿机实际开机", "type": "text", "optional": true, "choices": ["开机", "未开机"]}
   ],
   "parameter": {
     "key": "alert_rh",

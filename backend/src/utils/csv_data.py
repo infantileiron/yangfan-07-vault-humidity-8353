@@ -7,10 +7,15 @@ import math
 
 def parse_csv(contents, columns):
     keys = [field["key"] for field in columns]
+    required = [field["key"] for field in columns if not field.get("optional")]
     try:
-        reader = csv.DictReader(io.StringIO(contents.lstrip("\ufeff"), newline=""), strict=True)
+        reader = csv.DictReader(io.StringIO(contents.lstrip("﻿"), newline=""), strict=True)
+        # 允许省略声明为 optional 的尾列（旧版班簿没有除湿机开机列时按未知处理）。
         if reader.fieldnames != keys:
-            raise ValueError(f"CSV 表头应按此顺序填写：{', '.join(keys)}")
+            if reader.fieldnames == required:
+                keys = required
+            else:
+                raise ValueError(f"CSV 表头应按此顺序填写：{', '.join(keys)}")
         rows = []
         seen = set()
         for line, record in enumerate(reader, start=2):
@@ -18,7 +23,13 @@ def parse_csv(contents, columns):
                 raise ValueError("每份数据最多 5,000 条。")
             if None in record or None in record.values():
                 raise ValueError(f"第 {line} 行列数与表头不符。")
-            converted = {field["key"]: coerce(record[field["key"]].strip(), field, line) for field in columns}
+            converted = {}
+            for field in columns:
+                key = field["key"]
+                if key not in record:
+                    converted[key] = None  # 省略的可选列按空白（未知）处理
+                    continue
+                converted[key] = coerce(record[key].strip(), field, line)
             sample = converted["sample_id"]
             if sample in seen:
                 raise ValueError(f"第 {line} 行样本编号重复：{sample}")
